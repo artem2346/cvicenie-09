@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <title>Knihy</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+  <script src="knihy.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Knihy</h1>
+
+  <form id="formular">
+    <input id="nazov" placeholder="Nazov" required>
+    <input id="autor" placeholder="Autor" required>
+    <input id="rok" type="number" placeholder="Rok" required>
+    <input id="cena" type="number" step="0.01" min="0" placeholder="Cena (€)" required>
+    <input id="pocet_kusov" type="number" min="0" value="1" placeholder="Kusy" required>
+    <input id="kategoria" placeholder="Kategoria">
+    <button type="submit">Pridat</button>
+  </form>
+
+  <p id="sprava"></p>
+
+  <div id="filterPanel" class="panel">
+    <input id="hladatInput" type="text" placeholder="Hladat nazov, autora, kategoriu...">
+
+    <select id="zoraditSelect">
+      <option value="id">Zoradit podla: ID</option>
+      <option value="nazov">Nazov</option>
+      <option value="autor">Autor</option>
+      <option value="rok">Rok vydania</option>
+      <option value="cena">Cena</option>
+      <option value="kategoria">Kategoria</option>
+      <option value="dostupne">Dostupne kusy</option>
+    </select>
+
+    <select id="smerSelect">
+      <option value="ASC">Vzostupne (ASC)</option>
+      <option value="DESC">Zostupne (DESC)</option>
+    </select>
+
+    <button id="resetFilterBtn" type="button">Zrusit filter</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Nazov</th><th>Autor</th><th>Rok</th><th>Cena</th><th>Kategoria</th><th>Volne / kusy</th><th>Akcia</th></tr>
+    </thead>
+    <tbody id="zoznam"></tbody>
+  </table>
+
+  <h2>Vypozicky</h2>
+  <div class="panel">
+    <button id="vymazVrateneBtn" type="button">Vymazat vratene vypozicky</button>
+  </div>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Kniha</th><th>Pouzivatel</th><th>Pozicane</th><th>Vratene</th><th>Akcia</th></tr>
+    </thead>
+    <tbody id="zoznamVypoziciek"></tbody>
+  </table>
+</main>
+</body>
+</html>

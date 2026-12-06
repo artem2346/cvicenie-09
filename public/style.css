@@ -1,6 +1,6 @@
 body {
   font-family: Arial, sans-serif;
-  max-width: 800px;
+  max-width: 1000px;
   margin: 40px auto;
   background: #f4f4f4;
 }
@@ -9,11 +9,13 @@ form {
   display: flex;
   gap: 8px;
   margin-bottom: 20px;
+  flex-wrap: wrap;
 }
 
 input {
   padding: 8px;
   flex: 1;
+  min-width: 120px;
 }
 
 button {
@@ -35,5 +37,91 @@ th, td {
 
 th {
   background: #333;
+  color: white;
+}
+
+.topbar {
+  background: #333;
+  padding: 10px;
+  margin-bottom: 20px;
+}
+
+.topbar a {
+  color: white;
+  margin-right: 15px;
+  text-decoration: none;
+}
+
+#filterPanel input,
+#filterPanel select {
+  padding: 8px;
+}
+
+h1, h2 {
+  margin-top: 0;
+}
+
+select {
+  padding: 8px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.topbar-vpravo {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+}
+
+.panel {
+  margin: 15px 0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Tmavy rezim (trieda na <body>, prepina app.js) ---------- */
+body.dark-mode {
+  background: #1e1e1e;
+  color: #e0e0e0;
+}
+
+body.dark-mode table {
+  background: #2a2a2a;
+}
+
+body.dark-mode th {
+  background: #111;
+}
+
+body.dark-mode th,
+body.dark-mode td {
+  border-color: #444;
+}
+
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode button {
+  background: #333;
+  color: #e0e0e0;
+  border: 1px solid #555;
+}
+
+body.dark-mode .topbar {
+  background: #111;
+}
+
+body.dark-mode a {
+  color: #8ab4f8;
+}
+
+body.dark-mode .topbar a {
   color: white;
 }

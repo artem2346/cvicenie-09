@@ -1,71 +1,49 @@
-const formular = document.querySelector("#formular");
-const zoznam = document.querySelector("#zoznam");
+// Spolocny skript pre vsetky stranky: tema, topbar, kontrola prihlasenia
 
+// ---------- Tema (ulozena v localStorage pod klucom "tema") ----------
+function nastavTemu(tema) {
+  document.body.classList.toggle("dark-mode", tema === "dark");
+  localStorage.setItem("tema", tema);
 
-async function nacitajKnihy() {
-  const odpoved = await fetch("/api/knihy");
-  const knihy = await odpoved.json();
-
-  zoznam.innerHTML = "";
-  for (const kniha of knihy) {
-    const riadok = document.createElement("tr");
-    riadok.innerHTML = `
-      <td>${kniha.id}</td>
-      <td>${kniha.nazov}</td>
-      <td>${kniha.autor}</td>
-      <td>${kniha.rok}</td>
-      <td>
-        <button class="upravit">Upravit</button>
-        <button class="vymazat">Vymazat</button>
-      </td>`;
-
-    riadok.querySelector(".vymazat").onclick = () => vymazKnihu(kniha.id);
-    riadok.querySelector(".upravit").onclick = () => upravKnihu(kniha);
-    zoznam.append(riadok);
-  }
+  const temaBtn = document.getElementById("temaBtn");
+  if (temaBtn) temaBtn.textContent = tema === "dark" ? "Svetly rezim" : "Tmavy rezim";
 }
 
+// Temu nastavime hned, este pred nacitanim topbaru
+nastavTemu(localStorage.getItem("tema") || "light");
 
-formular.addEventListener("submit", async e => {
-  e.preventDefault();
-  const kniha = {
-    nazov: document.querySelector("#nazov").value,
-    autor: document.querySelector("#autor").value,
-    rok: Number(document.querySelector("#rok").value)
-  };
 
-  await fetch("/api/knihy", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(kniha)
+// ---------- Prihlaseny pouzivatel ----------
+// Ostatne skripty mozu pouzit: prihlasenyPouzivatel.then(p => ...)
+// p = { id, meno, email } alebo null, ak nikto nie je prihlaseny
+const prihlasenyPouzivatel = fetch("/api/me")
+  .then(odpoved => (odpoved.ok ? odpoved.json() : null))
+  .catch(() => null);
+
+
+// ---------- Topbar ----------
+fetch("topbar.html")
+  .then(odpoved => odpoved.text())
+  .then(async html => {
+    document.body.insertAdjacentHTML("afterbegin", html);
+
+    // Prepinac temy
+    nastavTemu(localStorage.getItem("tema") || "light"); // aktualizuje text tlacidla
+    document.getElementById("temaBtn").addEventListener("click", () => {
+      const nova = document.body.classList.contains("dark-mode") ? "light" : "dark";
+      nastavTemu(nova);
+    });
+
+    // Meno prihlaseneho + tlacidlo odhlasenia
+    const pouzivatel = await prihlasenyPouzivatel;
+    if (pouzivatel) {
+      document.getElementById("prihlasenyMeno").textContent = "Prihlaseny: " + pouzivatel.meno;
+      document.getElementById("prihlasenieLink").hidden = true;
+      document.getElementById("odhlasitBtn").hidden = false;
+    }
+
+    document.getElementById("odhlasitBtn").addEventListener("click", async () => {
+      await fetch("/api/odhlasenie", { method: "POST" });
+      window.location.href = "prihlasenie.html";
+    });
   });
-
-  formular.reset();
-  nacitajKnihy();
-});
-
-
-async function vymazKnihu(id) {
-  if (!confirm("Naozaj vymazat?")) return;
-  await fetch(`/api/knihy/${id}`, { method: "DELETE" });
-  nacitajKnihy();
-}
-
-
-async function upravKnihu(kniha) {
-  const nazov = prompt("Novy nazov:", kniha.nazov);
-  if (nazov === null) return;
-  const autor = prompt("Novy autor:", kniha.autor);
-  if (autor === null) return;
-  const rok = prompt("Novy rok:", kniha.rok);
-  if (rok === null) return;
-
-  await fetch(`/api/knihy/${kniha.id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nazov, autor, rok: Number(rok) })
-  });
-  nacitajKnihy();
-}
-
-nacitajKnihy();

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8">
+  <title>Vystupy</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+  <script src="vystupy.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Vystupy a statistiky</h1>
+
+  <div class="panel">
+    <select id="typSelect">
+      <option value="statistiky">Celkove statistiky</option>
+      <option value="kategorie">Knihy podla kategorie</option>
+      <option value="najdrahsie">5 najdrahsich knih</option>
+      <option value="pozicane">Prave pozicane knihy</option>
+      <option value="citatelia">Citatelia podla poctu vypoziciek</option>
+    </select>
+  </div>
+
+  <p id="sprava"></p>
+
+  <table>
+    <thead id="hlavicka"></thead>
+    <tbody id="riadky"></tbody>
+  </table>
+</main>
+</body>
+</html>
