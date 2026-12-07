@@ -37,8 +37,8 @@ CREATE TABLE `knihy` (
   `autor` varchar(120) NOT NULL,
   `rok` int(11) NOT NULL,
   `cena` decimal(10,2) NOT NULL DEFAULT 0.00,
-  `pocet_kusov` int(11) NOT NULL DEFAULT 1,
-  `kategoria` varchar(80) DEFAULT NULL,
+  `pocet_kusov` int(11) NOT NULL DEFAULT 3,
+  `kategoria` varchar(50) NOT NULL DEFAULT 'Beletria',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -50,12 +50,12 @@ CREATE TABLE `knihy` (
 LOCK TABLES `knihy` WRITE;
 /*!40000 ALTER TABLE `knihy` DISABLE KEYS */;
 INSERT INTO `knihy` VALUES
-(1,'Duna','Frank Herbert',1965,18.90,3,'Sci-fi'),
-(2,'1984','George Orwell',1949,12.50,4,'Roman'),
-(3,'Hobit','J. R. R. Tolkien',1937,14.90,2,'Fantasy'),
+(1,'Duna','Frank Herbert',1965,18.90,1,'Sci-Fi'),
+(2,'1984','George Orwell',1949,12.50,3,'Roman'),
+(3,'Hobit','J. R. R. Tolkien',1937,14.90,0,'Fantasy'),
 (4,'Maly princ','Antoine de Saint-Exupery',1943,9.90,5,'Rozpravka'),
-(5,'Zlociny a trest','Fiodor Michajlovic Dostojevskij',1866,15.50,1,'Roman'),
-(6,'Nadacia','Isaac Asimov',1951,13.90,2,'Sci-fi'),
+(5,'Zlociny a trest','Fiodor Michajlovic Dostojevskij',1866,15.50,0,'Roman'),
+(6,'Nadacia','Isaac Asimov',1951,13.90,2,'Sci-Fi'),
 (7,'Harry Potter a Kamen mudrcov','J. K. Rowlingova',1997,16.90,3,'Fantasy'),
 (8,'Sapiens','Yuval Noah Harari',2011,21.90,1,'Nauka');
 /*!40000 ALTER TABLE `knihy` ENABLE KEYS */;
@@ -101,17 +101,17 @@ DROP TABLE IF EXISTS `vypozicky`;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `vypozicky` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `kniha_id` int(11) NOT NULL,
   `pouzivatel_id` int(11) NOT NULL,
-  `datum_pozicania` datetime NOT NULL DEFAULT current_timestamp(),
-  `datum_vratenia` datetime DEFAULT NULL,
-  `vratene` tinyint(1) NOT NULL DEFAULT 0,
+  `kniha_id` int(11) NOT NULL,
+  `datum_vypozicky` date NOT NULL,
+  `vratena` tinyint(1) NOT NULL DEFAULT 0,
+  `poznamka` varchar(200) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `kniha_id` (`kniha_id`),
   KEY `pouzivatel_id` (`pouzivatel_id`),
   CONSTRAINT `fk_vypozicky_kniha` FOREIGN KEY (`kniha_id`) REFERENCES `knihy` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_vypozicky_pouzivatel` FOREIGN KEY (`pouzivatel_id`) REFERENCES `pouzivatelia` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -121,11 +121,14 @@ CREATE TABLE `vypozicky` (
 LOCK TABLES `vypozicky` WRITE;
 /*!40000 ALTER TABLE `vypozicky` DISABLE KEYS */;
 INSERT INTO `vypozicky` VALUES
-(1,1,2,'2026-11-10 10:00:00','2026-11-24 09:30:00',1),
-(2,3,2,'2026-11-28 14:15:00',NULL,0),
-(3,2,3,'2026-12-01 11:00:00',NULL,0),
-(4,5,3,'2026-12-02 16:45:00',NULL,0),
-(5,1,1,'2026-12-03 08:20:00',NULL,0);
+(1,2,1,'2026-11-10',1,NULL),
+(2,2,3,'2026-11-28',0,NULL),
+(3,3,2,'2026-12-01',0,NULL),
+(4,3,5,'2026-12-02',0,NULL),
+(5,1,1,'2026-12-03',0,NULL),
+(7,1,1,'2026-11-10',0,'Predlzena vypozicka'),
+(8,1,2,'2026-11-15',1,NULL),
+(9,1,3,'2026-11-22',0,'Poskodeny obal');
 /*!40000 ALTER TABLE `vypozicky` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -138,4 +141,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-06 22:03:26
+-- Dump completed on 2026-12-07 18:12:23

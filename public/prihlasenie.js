@@ -1,16 +1,14 @@
 const prihlasenieForm = document.getElementById("prihlasenieForm");
 const vysledokEl = document.getElementById("vysledok");
 
+fetch("/api/me")
+  .then(res => res.ok ? res.json() : null)
+  .then(data => {
+    if (!data || !data.prihlaseny) return;
+    prihlasenieForm.hidden = true;
+    vysledokEl.textContent = `Ste prihlaseny ako ${data.pouzivatel.meno} (${data.pouzivatel.email}).`;
+  });
 
-// Ak je pouzivatel uz prihlaseny (cookie), ukazeme mu to namiesto formulara
-prihlasenyPouzivatel.then(pouzivatel => {
-  if (!pouzivatel) return;
-  prihlasenieForm.hidden = true;
-  vysledokEl.textContent = `Ste prihlaseny ako ${pouzivatel.meno} (${pouzivatel.email}).`;
-});
-
-
-// Odoslanie prihlasovacieho formulara
 prihlasenieForm.addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -28,11 +26,10 @@ prihlasenieForm.addEventListener("submit", async event => {
   const data = await odpoved.json();
 
   if (!odpoved.ok) {
-    vysledokEl.textContent = data.sprava; // textContent = ochrana proti XSS
+    vysledokEl.textContent = data.sprava;
     vysledokEl.style.color = "red";
     return;
   }
 
-  // Server nastavil cookie user_id -> prejdeme na knihy
   window.location.href = "knihy.html";
 });

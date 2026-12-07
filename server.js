@@ -1,22 +1,19 @@
 const express = require("express");
 const mysql = require("mysql2");
 const bcrypt = require("bcryptjs");
-const cookieParser = require("cookie-parser");
 
 const app = express();
 app.use(express.json());
-// Tajny kluc na podpisanie cookie (pouzivatel si nemoze sam prepisat user_id)
-app.use(cookieParser(process.env.COOKIE_SECRET || "kniznica-tajny-kluc"));
+const cookieParser = require("cookie-parser");
+app.use(cookieParser());
 app.use(express.static("public"));
 
-// Pripojenie k databaze (XAMPP: user root, bez hesla)
-// Pool = viac spojeni; ked sa jedno pokazi, pool otvori nove (server nepadne)
 const db = mysql.createPool({
   host: "localhost",
   user: "root",
   password: "",
   database: "kniznica_db",
-  dateStrings: true // datumy vracia ako text "2026-12-01 11:00:00"
+  dateStrings: true
 });
 
 db.getConnection((err, spojenie) => {
@@ -25,31 +22,11 @@ db.getConnection((err, spojenie) => {
   spojenie.release();
 });
 
-
-// ==================== POMOCNE FUNKCIE ====================
-
-// ID prihlaseneho pouzivatela z cookie (alebo null)
-function prihlasenyId(req) {
-  const id = Number(req.signedCookies.user_id);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
-
-// Kazdy parameter :id v URL musi byt kladne cele cislo (inak 400)
 app.param("id", (req, res, next, id) => {
   if (!/^\d+$/.test(id) || Number(id) < 1) return res.status(400).send("Neplatne ID");
   next();
 });
 
-// Middleware: pusti dalej iba prihlaseneho pouzivatela
-function vyzadujPrihlasenie(req, res, next) {
-  if (!prihlasenyId(req)) return res.status(401).send("Musite sa prihlasit");
-  next();
-}
-
-
-// ==================== KNIHY ====================
-
-// Kontrola udajov knihy (vrati text chyby alebo null)
 function skontrolujKnihu({ nazov, autor, rok, cena, pocet_kusov }) {
   if (!nazov || !autor) return "Vyplnte nazov aj autora";
   if (!Number.isInteger(Number(rok))) return "Rok musi byt cele cislo";
@@ -62,25 +39,19 @@ function skontrolujKnihu({ nazov, autor, rok, cena, pocet_kusov }) {
   return null;
 }
 
-// Vsetky knihy - s filtrom (?hladat=) a zoradenim (?zoradit=&smer=)
-// Stlpec "dostupne" = pocet_kusov minus aktualne pozicane kusy
 app.get("/api/knihy", (req, res) => {
   const hladat = (req.query.hladat || "").trim();
   const zoradit = req.query.zoradit || "id";
   const smer = req.query.smer === "DESC" ? "DESC" : "ASC";
 
-  // Whitelist povolenych stlpcov pre ORDER BY (ochrana pred SQL Injection).
-  // Nazov stlpca sa neda poslat cez "?", preto ho vkladame iba z tohto zoznamu.
-  const povoleneStlpce = ["id", "nazov", "autor", "rok", "cena", "pocet_kusov", "kategoria", "dostupne"];
+  const povoleneStlpce = ["id", "nazov", "autor", "rok", "cena", "pocet_kusov", "kategoria"];
   const stlpec = povoleneStlpce.includes(zoradit) ? zoradit : "id";
 
-  let sql = `SELECT k.*,
-      k.pocet_kusov - (SELECT COUNT(*) FROM vypozicky v WHERE v.kniha_id = k.id AND v.vratene = 0) AS dostupne
-    FROM knihy k`;
+  let sql = "SELECT * FROM knihy";
   const parametre = [];
 
   if (hladat !== "") {
-    sql += " WHERE k.nazov LIKE ? OR k.autor LIKE ? OR k.kategoria LIKE ?";
+    sql += " WHERE nazov LIKE ? OR autor LIKE ? OR kategoria LIKE ?";
     parametre.push(`%${hladat}%`, `%${hladat}%`, `%${hladat}%`);
   }
 
@@ -92,15 +63,14 @@ app.get("/api/knihy", (req, res) => {
   });
 });
 
-// Pridanie knihy (cena, pocet kusov, kategoria)
 app.post("/api/knihy", (req, res) => {
   const chyba = skontrolujKnihu(req.body);
   if (chyba) return res.status(400).send(chyba);
 
-  const { nazov, autor, rok, cena, pocet_kusov = 1, kategoria = null } = req.body;
+  const { nazov, autor, rok, cena, pocet_kusov = 3, kategoria } = req.body;
   db.query(
     "INSERT INTO knihy (nazov, autor, rok, cena, pocet_kusov, kategoria) VALUES (?, ?, ?, ?, ?, ?)",
-    [nazov, autor, rok, cena, pocet_kusov, kategoria || null],
+    [nazov, autor, rok, cena, pocet_kusov, kategoria || "Beletria"],
     error => {
       if (error) return res.status(500).send("Chyba SQL");
       res.status(201).send("Kniha pridana");
@@ -108,15 +78,14 @@ app.post("/api/knihy", (req, res) => {
   );
 });
 
-// Uprava celej knihy
 app.put("/api/knihy/:id", (req, res) => {
   const chyba = skontrolujKnihu(req.body);
   if (chyba) return res.status(400).send(chyba);
 
-  const { nazov, autor, rok, cena, pocet_kusov = 1, kategoria = null } = req.body;
+  const { nazov, autor, rok, cena, pocet_kusov = 3, kategoria } = req.body;
   db.query(
     "UPDATE knihy SET nazov = ?, autor = ?, rok = ?, cena = ?, pocet_kusov = ?, kategoria = ? WHERE id = ?",
-    [nazov, autor, rok, cena, pocet_kusov, kategoria || null, req.params.id],
+    [nazov, autor, rok, cena, pocet_kusov, kategoria || "Beletria", req.params.id],
     (error, vysledok) => {
       if (error) return res.status(500).send("Chyba SQL");
       if (!vysledok.affectedRows) return res.status(404).send("Kniha neexistuje");
@@ -125,7 +94,6 @@ app.put("/api/knihy/:id", (req, res) => {
   );
 });
 
-// Zmena iba ceny knihy
 app.patch("/api/knihy/:id/cena", (req, res) => {
   const { cena } = req.body;
   if (cena === undefined || cena === "" || isNaN(cena) || Number(cena) < 0) {
@@ -143,7 +111,6 @@ app.patch("/api/knihy/:id/cena", (req, res) => {
   );
 });
 
-// Vymazanie knihy (jej vypozicky zmaze databaza cez ON DELETE CASCADE)
 app.delete("/api/knihy/:id", (req, res) => {
   db.query("DELETE FROM knihy WHERE id = ?", [req.params.id], (error, vysledok) => {
     if (error) return res.status(500).send("Chyba SQL");
@@ -152,10 +119,6 @@ app.delete("/api/knihy/:id", (req, res) => {
   });
 });
 
-
-// ==================== POUZIVATELIA ====================
-
-// Zoznam pouzivatelov (bez stlpca heslo_hash!)
 app.get("/api/pouzivatelia", (req, res) => {
   const sql = "SELECT id, meno, email FROM pouzivatelia ORDER BY id ASC";
   db.query(sql, (error, pouzivatelia) => {
@@ -164,7 +127,6 @@ app.get("/api/pouzivatelia", (req, res) => {
   });
 });
 
-// Registracia noveho pouzivatela s hashovanim hesla
 app.post("/api/pouzivatelia", async (req, res) => {
   const { meno, email, heslo } = req.body;
 
@@ -192,7 +154,6 @@ app.post("/api/pouzivatelia", async (req, res) => {
   }
 });
 
-// Vymazanie pouzivatela podla ID
 app.delete("/api/pouzivatelia/:id", (req, res) => {
   const sql = "DELETE FROM pouzivatelia WHERE id = ?";
   db.query(sql, [req.params.id], (error, vysledok) => {
@@ -202,13 +163,8 @@ app.delete("/api/pouzivatelia/:id", (req, res) => {
   });
 });
 
-
-// ==================== PRIHLASENIE / SESIA ====================
-
-// Overenie udajov, pri uspechu nastavi cookie user_id
 app.post("/api/prihlasenie", (req, res) => {
   const { email, heslo } = req.body;
-
   if (!email || !heslo) {
     return res.status(400).json({ sprava: "Zadajte e-mail aj heslo" });
   }
@@ -216,25 +172,21 @@ app.post("/api/prihlasenie", (req, res) => {
   const sql = "SELECT * FROM pouzivatelia WHERE email = ?";
   db.query(sql, [email.trim()], async (error, vysledok) => {
     if (error) return res.status(500).json({ sprava: "Chyba SQL" });
-
-    // Rovnaka sprava pre zly e-mail aj zle heslo (utocnik nezisti, ktory e-mail existuje)
     if (vysledok.length === 0) {
       return res.status(401).json({ sprava: "Nespravny e-mail alebo heslo" });
     }
 
     const pouzivatel = vysledok[0];
     const zhoda = await bcrypt.compare(heslo, pouzivatel.heslo_hash);
-
     if (!zhoda) {
       return res.status(401).json({ sprava: "Nespravny e-mail alebo heslo" });
     }
 
-    // httpOnly = JavaScript v prehliadaci cookie neprecita, signed = neda sa sfalsovat
     res.cookie("user_id", pouzivatel.id, {
       httpOnly: true,
-      signed: true,
       sameSite: "lax",
-      maxAge: 24 * 60 * 60 * 1000 // 1 den
+      maxAge: 3600000,
+      path: "/"
     });
 
     res.json({
@@ -244,144 +196,141 @@ app.post("/api/prihlasenie", (req, res) => {
   });
 });
 
-// Aktualne prihlaseny pouzivatel (podla cookie)
 app.get("/api/me", (req, res) => {
-  const id = prihlasenyId(req);
-  if (!id) return res.status(401).json({ sprava: "Nie ste prihlaseny" });
+  const userId = req.cookies.user_id;
+  if (!userId) return res.status(401).json({ prihlaseny: false });
 
-  db.query("SELECT id, meno, email FROM pouzivatelia WHERE id = ?", [id], (error, vysledok) => {
-    if (error) return res.status(500).json({ sprava: "Chyba SQL" });
-    if (vysledok.length === 0) {
-      // pouzivatel medzitym zmazany -> zmazeme aj neplatnu cookie
-      res.clearCookie("user_id");
-      return res.status(401).json({ sprava: "Nie ste prihlaseny" });
+  const sql = "SELECT id, meno, email FROM pouzivatelia WHERE id = ?";
+  db.query(sql, [userId], (error, vysledok) => {
+    if (error || vysledok.length === 0) {
+      return res.status(401).json({ prihlaseny: false });
     }
-    res.json(vysledok[0]);
+    res.json({ prihlaseny: true, pouzivatel: vysledok[0] });
   });
 });
 
-// Odhlasenie = zmazanie cookie
 app.post("/api/odhlasenie", (req, res) => {
-  res.clearCookie("user_id");
-  res.json({ sprava: "Boli ste odhlaseny" });
+  res.clearCookie("user_id", { path: "/" });
+  res.json({ sprava: "Odhlasenie uspesne" });
 });
 
-
-// ==================== VYPOZICKY ====================
-
-// Zoznam vypoziciek (s nazvom knihy a menom pouzivatela)
 app.get("/api/vypozicky", (req, res) => {
   const sql = `SELECT v.id, v.kniha_id, k.nazov, v.pouzivatel_id, p.meno,
-      v.datum_pozicania, v.datum_vratenia, v.vratene
+      v.datum_vypozicky, v.vratena, v.poznamka
     FROM vypozicky v
     JOIN knihy k ON k.id = v.kniha_id
     JOIN pouzivatelia p ON p.id = v.pouzivatel_id
-    ORDER BY v.vratene ASC, v.datum_pozicania DESC`;
+    ORDER BY v.vratena ASC, v.datum_vypozicky DESC`;
   db.query(sql, (error, vypozicky) => {
     if (error) return res.status(500).send("Chyba SQL");
     res.json(vypozicky);
   });
 });
 
-// Pozicanie knihy prihlasenym pouzivatelom (iba ak je volny kus)
-app.post("/api/vypozicky", vyzadujPrihlasenie, (req, res) => {
-  const kniha_id = Number(req.body.kniha_id);
-  if (!Number.isInteger(kniha_id)) return res.status(400).send("Chyba kniha_id");
+app.post("/api/vypozicky", (req, res) => {
+  const userId = req.cookies.user_id;
+  if (!userId) return res.status(401).send("Pre vypozicku sa musite prihlasit");
 
-  const sqlDostupne = `SELECT k.pocet_kusov - (SELECT COUNT(*) FROM vypozicky v
-      WHERE v.kniha_id = k.id AND v.vratene = 0) AS dostupne
-    FROM knihy k WHERE k.id = ?`;
+  const knihaId = Number(req.body.kniha_id);
+  if (!Number.isInteger(knihaId)) return res.status(400).send("Neplatne ID knihy");
 
-  db.query(sqlDostupne, [kniha_id], (error, vysledok) => {
-    if (error) return res.status(500).send("Chyba SQL");
-    if (vysledok.length === 0) return res.status(404).send("Kniha neexistuje");
-    if (vysledok[0].dostupne <= 0) return res.status(409).send("Ziadny volny kus");
-
-    db.query(
-      "INSERT INTO vypozicky (kniha_id, pouzivatel_id) VALUES (?, ?)",
-      [kniha_id, prihlasenyId(req)],
-      error2 => {
-        if (error2) return res.status(500).send("Chyba SQL");
-        res.status(201).send("Kniha pozicana");
-      }
-    );
-  });
-});
-
-// Vratenie knihy (iba ak este nebola vratena)
-app.patch("/api/vypozicky/:id/vratit", (req, res) => {
-  db.query(
-    "UPDATE vypozicky SET vratene = 1, datum_vratenia = NOW() WHERE id = ? AND vratene = 0",
-    [req.params.id],
-    (error, vysledok) => {
-      if (error) return res.status(500).send("Chyba SQL");
-      if (!vysledok.affectedRows) return res.status(404).send("Vypozicka neexistuje alebo uz je vratena");
-      res.send("Kniha vratena");
+  const sqlUpdate = "UPDATE knihy SET pocet_kusov = pocet_kusov - 1 WHERE id = ? AND pocet_kusov > 0";
+  db.query(sqlUpdate, [knihaId], (err, vysledok) => {
+    if (err) return res.status(500).send("Chyba SQL");
+    if (vysledok.affectedRows === 0) {
+      return res.status(400).send("Kniha nie je na sklade");
     }
-  );
-});
 
-// Vymazanie vsetkych vratenych vypoziciek
-app.delete("/api/vypozicky/vratene", (req, res) => {
-  db.query("DELETE FROM vypozicky WHERE vratene = 1", (error, vysledok) => {
-    if (error) return res.status(500).send("Chyba SQL");
-    res.send(`Vymazane vratene vypozicky: ${vysledok.affectedRows}`);
+    const sqlInsert = "INSERT INTO vypozicky (pouzivatel_id, kniha_id, datum_vypozicky) VALUES (?, ?, CURDATE())";
+    db.query(sqlInsert, [userId, knihaId], error => {
+      if (error) return res.status(500).send("Chyba pri zapise vypozicky");
+      res.status(201).send("Kniha bola uspesne pozicana");
+    });
   });
 });
 
+app.patch("/api/vypozicky/:id/vratit", (req, res) => {
+  const userId = req.cookies.user_id;
+  if (!userId) return res.status(401).send("Nie ste prihlaseny");
 
-// ==================== VYSTUPY ====================
+  const sqlSelect = "SELECT kniha_id FROM vypozicky WHERE id = ? AND pouzivatel_id = ? AND vratena = FALSE";
+  db.query(sqlSelect, [req.params.id, userId], (err, riadky) => {
+    if (err || riadky.length === 0) return res.status(404).send("Aktivna vypozicka neexistuje");
 
-// Kazdy typ vystupu = jeden pevny SQL dotaz (uzivatel nemoze poslat vlastne SQL)
-const vystupy = {
-  // pocet knih, kusov a priemerna cena podla kategorie
-  kategorie: `SELECT COALESCE(kategoria, 'Bez kategorie') AS kategoria,
-      COUNT(*) AS pocet_titulov, SUM(pocet_kusov) AS pocet_kusov, ROUND(AVG(cena), 2) AS priemerna_cena
-    FROM knihy GROUP BY kategoria ORDER BY pocet_titulov DESC`,
+    const knihaId = riadky[0].kniha_id;
+    db.query("UPDATE vypozicky SET vratena = TRUE WHERE id = ?", [req.params.id], error => {
+      if (error) return res.status(500).send("Chyba SQL");
+      db.query("UPDATE knihy SET pocet_kusov = pocet_kusov + 1 WHERE id = ?", [knihaId]);
+      res.send("Kniha vratena");
+    });
+  });
+});
 
-  // 5 najdrahsich knih
-  najdrahsie: `SELECT nazov, autor, cena FROM knihy ORDER BY cena DESC LIMIT 5`,
+app.delete("/api/vypozicky/vratene", (req, res) => {
+  const userId = req.cookies.user_id;
+  if (!userId) return res.status(401).send("Nie ste prihlaseny");
 
-  // knihy, ktore su prave pozicane
-  pozicane: `SELECT k.nazov, p.meno, v.datum_pozicania
-    FROM vypozicky v
-    JOIN knihy k ON k.id = v.kniha_id
-    JOIN pouzivatelia p ON p.id = v.pouzivatel_id
-    WHERE v.vratene = 0 ORDER BY v.datum_pozicania`,
-
-  // pouzivatelia podla poctu vypoziciek
-  citatelia: `SELECT p.meno, COUNT(v.id) AS pocet_vypoziciek,
-      SUM(v.vratene = 0) AS aktualne_pozicane
-    FROM pouzivatelia p
-    LEFT JOIN vypozicky v ON v.pouzivatel_id = p.id
-    GROUP BY p.id, p.meno ORDER BY pocet_vypoziciek DESC`,
-
-  // celkove cisla kniznice
-  statistiky: `SELECT
-      (SELECT COUNT(*) FROM knihy) AS pocet_titulov,
-      (SELECT SUM(pocet_kusov) FROM knihy) AS pocet_kusov,
-      (SELECT SUM(cena * pocet_kusov) FROM knihy) AS hodnota_fondu,
-      (SELECT COUNT(*) FROM pouzivatelia) AS pocet_pouzivatelov,
-      (SELECT COUNT(*) FROM vypozicky WHERE vratene = 0) AS aktivne_vypozicky,
-      (SELECT COUNT(*) FROM vypozicky WHERE vratene = 1) AS vratene_vypozicky`
-};
+  const sql = "DELETE FROM vypozicky WHERE pouzivatel_id = ? AND vratena = TRUE";
+  db.query(sql, [userId], (error, vysledok) => {
+    if (error) return res.status(500).send("Chyba SQL");
+    res.send(`Pocet vymazanych zaznamov: ${vysledok.affectedRows}`);
+  });
+});
 
 app.get("/api/vystupy/:typ", (req, res) => {
-  // Object.hasOwn: iba vlastne kluce objektu, nie "constructor", "toString" a pod.
   const typ = req.params.typ;
-  const sql = Object.hasOwn(vystupy, typ) ? vystupy[typ] : null;
-  if (!sql) {
-    return res.status(404).json({
-      sprava: "Neznamy typ vystupu",
-      povolene: Object.keys(vystupy)
-    });
+  let sql = "";
+  let parametre = [];
+
+  switch (typ) {
+    case "lacne-dostupne":
+      sql = `SELECT id, nazov, autor, cena, pocet_kusov
+        FROM knihy
+        WHERE pocet_kusov > 0 AND cena <= 15.00
+        ORDER BY cena ASC`;
+      break;
+
+    case "tolkien-herbert":
+      sql = `SELECT id, nazov, autor, rok, cena
+        FROM knihy
+        WHERE (autor LIKE '%Tolkien%' OR autor LIKE '%Herbert%') AND rok > 1950
+        ORDER BY rok ASC`;
+      break;
+
+    case "scifi-fantasy-obdobie":
+      sql = `SELECT nazov, autor, kategoria, rok, cena
+        FROM knihy
+        WHERE kategoria IN ('Sci-Fi', 'Fantasy') AND rok BETWEEN 1935 AND 1985
+        ORDER BY kategoria ASC, cena DESC`;
+      break;
+
+    case "rizikove-vypozicky":
+      sql = `SELECT id, pouzivatel_id, kniha_id, datum_vypozicky, poznamka
+        FROM vypozicky
+        WHERE vratena = FALSE AND (poznamka IS NOT NULL OR datum_vypozicky < '2026-11-20')
+        ORDER BY datum_vypozicky ASC`;
+      break;
+
+    case "moje-vypozicky":
+      if (!req.cookies.user_id) {
+        return res.status(401).send("Pre zobrazenie vasich vypoziciek sa prihlaste");
+      }
+      sql = `SELECT v.id AS vypozicka_id, k.nazov, k.autor, v.datum_vypozicky, v.vratena
+        FROM vypozicky v
+        JOIN knihy k ON v.kniha_id = k.id
+        WHERE v.pouzivatel_id = ?
+        ORDER BY v.vratena ASC, v.datum_vypozicky DESC`;
+      parametre = [req.cookies.user_id];
+      break;
+
+    default:
+      return res.status(400).send("Neznamy typ vystupu");
   }
 
-  db.query(sql, (error, riadky) => {
-    if (error) return res.status(500).json({ sprava: "Chyba SQL" });
+  db.query(sql, parametre, (error, riadky) => {
+    if (error) return res.status(500).send("Chyba SQL: " + error.message);
     res.json(riadky);
   });
 });
-
 
 app.listen(3000, () => console.log("Server bezi na http://localhost:3000"));

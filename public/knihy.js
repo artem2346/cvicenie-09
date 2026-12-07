@@ -2,14 +2,11 @@ const formular = document.getElementById("formular");
 const zoznam = document.getElementById("zoznam");
 const sprava = document.getElementById("sprava");
 
-
-// Zobrazi spravu (zelenu alebo cervenu)
 function ukazSpravu(text, ok) {
   sprava.textContent = text;
   sprava.style.color = ok ? "green" : "red";
 }
 
-// Vytvori riadok tabulky z hodnot (textContent = ochrana proti XSS)
 function vytvorRiadok(hodnoty) {
   const riadok = document.createElement("tr");
   hodnoty.forEach(hodnota => {
@@ -20,7 +17,6 @@ function vytvorRiadok(hodnoty) {
   return riadok;
 }
 
-// Vytvori tlacidlo s textom a akciou
 function vytvorTlacidlo(text, akcia) {
   const tlacidlo = document.createElement("button");
   tlacidlo.textContent = text;
@@ -28,10 +24,6 @@ function vytvorTlacidlo(text, akcia) {
   return tlacidlo;
 }
 
-
-// ==================== KNIHY ====================
-
-// Nacitanie knih so zvolenym filtrom (hladat) a zoradenim (zoradit, smer)
 function nacitajKnihy() {
   const hladat = document.getElementById("hladatInput").value;
   const zoradit = document.getElementById("zoraditSelect").value;
@@ -52,28 +44,42 @@ function nacitajKnihy() {
           kniha.rok,
           Number(kniha.cena).toFixed(2) + " €",
           kniha.kategoria || "-",
-          `${kniha.dostupne} / ${kniha.pocet_kusov}`
+          kniha.pocet_kusov
         ]);
 
-        const akcia = document.createElement("td");
+        const bunka = document.createElement("td");
 
-        const pozicatBtn = vytvorTlacidlo("Požičať", () => pozicajKnihu(kniha.id));
-        pozicatBtn.disabled = kniha.dostupne <= 0; // ziadny volny kus
+        const pozicatBtn = document.createElement("button");
+        pozicatBtn.textContent = "Pozicat";
+        pozicatBtn.disabled = kniha.pocet_kusov <= 0;
+        pozicatBtn.onclick = () => {
+          fetch("/api/vypozicky", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kniha_id: kniha.id })
+          })
+          .then(async res => {
+            const msg = await res.text();
+            alert(msg);
+            if (res.ok) {
+              nacitajKnihy();
+              nacitajVypozicky();
+            }
+          });
+        };
+        bunka.appendChild(pozicatBtn);
 
-        akcia.append(
-          pozicatBtn,
+        bunka.append(
           vytvorTlacidlo("Zmenit cenu", () => zmenCenu(kniha)),
           vytvorTlacidlo("Upravit", () => upravKnihu(kniha)),
           vytvorTlacidlo("Vymazat", () => vymazKnihu(kniha.id))
         );
-        riadok.appendChild(akcia);
+        riadok.appendChild(bunka);
         zoznam.appendChild(riadok);
       });
     });
 }
 
-
-// Pridanie knihy (POST)
 formular.addEventListener("submit", async event => {
   event.preventDefault();
 
@@ -99,8 +105,6 @@ formular.addEventListener("submit", async event => {
   }
 });
 
-
-// Zmena iba ceny (PATCH)
 async function zmenCenu(kniha) {
   const cena = prompt("Nova cena (€):", kniha.cena);
   if (cena === null) return;
@@ -112,11 +116,9 @@ async function zmenCenu(kniha) {
   });
 
   ukazSpravu(await odpoved.text(), odpoved.ok);
-  nacitajKnihy(); // filter a zoradenie zostanu zachovane
+  nacitajKnihy();
 }
 
-
-// Uprava celej knihy (PUT)
 async function upravKnihu(kniha) {
   const nazov = prompt("Novy nazov:", kniha.nazov);
   if (nazov === null) return;
@@ -148,8 +150,6 @@ async function upravKnihu(kniha) {
   nacitajKnihy();
 }
 
-
-// Vymazanie knihy (DELETE)
 async function vymazKnihu(id) {
   if (!confirm("Naozaj vymazat?")) return;
 
@@ -159,27 +159,13 @@ async function vymazKnihu(id) {
   nacitajVypozicky();
 }
 
+const mojeId = fetch("/api/me")
+  .then(res => res.ok ? res.json() : null)
+  .then(data => (data && data.prihlaseny ? data.pouzivatel.id : null));
 
-// ==================== VYPOZICKY ====================
-
-// Pozicanie knihy (POST) - server zisti pouzivatela z cookie
-async function pozicajKnihu(kniha_id) {
-  const odpoved = await fetch("/api/vypozicky", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ kniha_id })
-  });
-
-  ukazSpravu(await odpoved.text(), odpoved.ok);
-  nacitajKnihy(); // zmeni sa pocet volnych kusov
-  nacitajVypozicky();
-}
-
-// Zoznam vypoziciek s tlacidlom "Vratit"
 function nacitajVypozicky() {
-  fetch("/api/vypozicky")
-    .then(odpoved => odpoved.json())
-    .then(vypozicky => {
+  Promise.all([fetch("/api/vypozicky").then(odpoved => odpoved.json()), mojeId])
+    .then(([vypozicky, ja]) => {
       const tabulka = document.getElementById("zoznamVypoziciek");
       tabulka.innerHTML = "";
 
@@ -188,19 +174,19 @@ function nacitajVypozicky() {
           v.id,
           v.nazov,
           v.meno,
-          v.datum_pozicania,
-          v.vratene ? v.datum_vratenia : "nie"
+          v.datum_vypozicky,
+          v.vratena ? "ano" : "nie",
+          v.poznamka || "-"
         ]);
 
         const akcia = document.createElement("td");
-        if (!v.vratene) akcia.appendChild(vytvorTlacidlo("Vratit", () => vratKnihu(v.id)));
+        if (!v.vratena && v.pouzivatel_id === ja) akcia.appendChild(vytvorTlacidlo("Vratit", () => vratKnihu(v.id)));
         riadok.appendChild(akcia);
         tabulka.appendChild(riadok);
       });
     });
 }
 
-// Vratenie knihy (PATCH)
 async function vratKnihu(id) {
   const odpoved = await fetch(`/api/vypozicky/${id}/vratit`, { method: "PATCH" });
   ukazSpravu(await odpoved.text(), odpoved.ok);
@@ -208,17 +194,13 @@ async function vratKnihu(id) {
   nacitajVypozicky();
 }
 
-// Vymazanie vsetkych vratenych vypoziciek (DELETE)
 document.getElementById("vymazVrateneBtn").addEventListener("click", async () => {
-  if (!confirm("Vymazat vsetky vratene vypozicky?")) return;
+  if (!confirm("Vymazat vase vratene vypozicky?")) return;
 
   const odpoved = await fetch("/api/vypozicky/vratene", { method: "DELETE" });
   ukazSpravu(await odpoved.text(), odpoved.ok);
   nacitajVypozicky();
 });
-
-
-// ==================== FILTER ====================
 
 document.getElementById("hladatInput").addEventListener("input", nacitajKnihy);
 document.getElementById("zoraditSelect").addEventListener("change", nacitajKnihy);

@@ -87,14 +87,14 @@ select {
   flex-wrap: wrap;
 }
 
-/* ---------- Tmavy rezim (trieda na <body>, prepina app.js) ---------- */
 body.dark-mode {
-  background: #1e1e1e;
-  color: #e0e0e0;
+  background-color: #1e293b;
+  color: #f8fafc;
 }
 
 body.dark-mode table {
-  background: #2a2a2a;
+  border-color: #475569;
+  background: #334155;
 }
 
 body.dark-mode th {
@@ -103,7 +103,7 @@ body.dark-mode th {
 
 body.dark-mode th,
 body.dark-mode td {
-  border-color: #444;
+  border-color: #475569;
 }
 
 body.dark-mode input,

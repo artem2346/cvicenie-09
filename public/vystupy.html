@@ -1,31 +1,29 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="sk">
 <head>
   <meta charset="UTF-8">
-  <title>Vystupy</title>
+  <title>Databazove vystupy</title>
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
   <script src="vystupy.js" defer></script>
 </head>
 <body>
 <main>
-  <h1>Vystupy a statistiky</h1>
+  <h1>Manazerske a zapoctove vystupy (SQL)</h1>
 
-  <div class="panel">
-    <select id="typSelect">
-      <option value="statistiky">Celkove statistiky</option>
-      <option value="kategorie">Knihy podla kategorie</option>
-      <option value="najdrahsie">5 najdrahsich knih</option>
-      <option value="pozicane">Prave pozicane knihy</option>
-      <option value="citatelia">Citatelia podla poctu vypoziciek</option>
-    </select>
+  <div id="vystupyTlacidla" style="margin-bottom: 16px;">
+    <button type="button" data-typ="lacne-dostupne">1. Dostupne lacne knihy (AND)</button>
+    <button type="button" data-typ="tolkien-herbert">2. Tolkien / Herbert po 1950 (OR + AND)</button>
+    <button type="button" data-typ="scifi-fantasy-obdobie">3. Sci-Fi a Fantasy 1935-1985</button>
+    <button type="button" data-typ="rizikove-vypozicky">4. Rizikove vypozicky (NULL / datum)</button>
+    <button type="button" data-typ="moje-vypozicky">5. Moje vypozicky (Cookie + JOIN)</button>
   </div>
 
-  <p id="sprava"></p>
+  <p id="vystupInfo">Vyberte niektoru zo zostav vyssie.</p>
 
-  <table>
-    <thead id="hlavicka"></thead>
-    <tbody id="riadky"></tbody>
+  <table border="1" cellpadding="8" id="vystupTabulka">
+    <thead id="vystupHead"></thead>
+    <tbody id="vystupBody"></tbody>
   </table>
 </main>
 </body>

@@ -1,49 +1,55 @@
-const typSelect = document.getElementById("typSelect");
-const hlavicka = document.getElementById("hlavicka");
-const riadky = document.getElementById("riadky");
-const sprava = document.getElementById("sprava");
+const infoEl = document.getElementById("vystupInfo");
+const theadEl = document.getElementById("vystupHead");
+const tbodyEl = document.getElementById("vystupBody");
 
+async function nacitajVystup(typ, nazovZostavy) {
+  localStorage.setItem("poslednyVystup", JSON.stringify({ typ, nazovZostavy }));
 
-// Nacita vystup zvoleneho typu a vykresli ho ako tabulku.
-// Stlpce tabulky beru nazvy z klucov prveho riadku (kazdy vystup ma ine stlpce).
-async function nacitajVystup() {
-  const odpoved = await fetch("/api/vystupy/" + encodeURIComponent(typSelect.value));
-  const data = await odpoved.json();
-
-  hlavicka.innerHTML = "";
-  riadky.innerHTML = "";
-  sprava.textContent = "";
-
+  const odpoved = await fetch("/api/vystupy/" + typ);
   if (!odpoved.ok) {
-    sprava.textContent = data.sprava;
-    return;
-  }
-  if (data.length === 0) {
-    sprava.textContent = "Ziadne zaznamy";
+    const chyba = await odpoved.text();
+    infoEl.textContent = chyba;
+    theadEl.innerHTML = "";
+    tbodyEl.innerHTML = "";
     return;
   }
 
-  // Hlavicka: nazvy stlpcov (napr. "pocet_titulov" -> "pocet titulov")
+  const data = await odpoved.json();
+  infoEl.textContent = `Zostava: ${nazovZostavy} | Pocet zaznamov: ${data.length}`;
+
+  theadEl.innerHTML = "";
+  tbodyEl.innerHTML = "";
+
+  if (data.length === 0) return;
+
   const stlpce = Object.keys(data[0]);
-  const hlavickaRiadok = document.createElement("tr");
+  const trHead = document.createElement("tr");
   stlpce.forEach(stlpec => {
     const th = document.createElement("th");
-    th.textContent = stlpec.replace(/_/g, " ");
-    hlavickaRiadok.appendChild(th);
+    th.textContent = stlpec;
+    trHead.appendChild(th);
   });
-  hlavicka.appendChild(hlavickaRiadok);
+  theadEl.appendChild(trHead);
 
-  // Riadky s datami (textContent = ochrana proti XSS)
-  data.forEach(zaznam => {
-    const riadok = document.createElement("tr");
+  data.forEach(riadok => {
+    const tr = document.createElement("tr");
     stlpce.forEach(stlpec => {
       const td = document.createElement("td");
-      td.textContent = zaznam[stlpec] ?? "-";
-      riadok.appendChild(td);
+      td.textContent = riadok[stlpec] === null ? "NULL" : riadok[stlpec];
+      tr.appendChild(td);
     });
-    riadky.appendChild(riadok);
+    tbodyEl.appendChild(tr);
   });
 }
 
-typSelect.addEventListener("change", nacitajVystup);
-nacitajVystup();
+document.querySelectorAll("#vystupyTlacidla button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    nacitajVystup(btn.dataset.typ, btn.textContent);
+  });
+});
+
+const ulozenyVystup = localStorage.getItem("poslednyVystup");
+if (ulozenyVystup) {
+  const { typ, nazovZostavy } = JSON.parse(ulozenyVystup);
+  nacitajVystup(typ, nazovZostavy);
+}

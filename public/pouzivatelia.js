@@ -1,8 +1,6 @@
 const form = document.getElementById("registraciaForm");
 const spravaEl = document.getElementById("sprava");
 
-
-// Nacitanie a vykreslenie tabulky pouzivatelov
 function nacitajPouzivatelov() {
   fetch("/api/pouzivatelia")
     .then(odpoved => odpoved.json())
@@ -38,8 +36,6 @@ function nacitajPouzivatelov() {
     });
 }
 
-
-// Registracia noveho pouzivatela
 form.addEventListener("submit", async event => {
   event.preventDefault();
 

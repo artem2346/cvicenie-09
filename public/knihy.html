@@ -33,7 +33,7 @@
       <option value="rok">Rok vydania</option>
       <option value="cena">Cena</option>
       <option value="kategoria">Kategoria</option>
-      <option value="dostupne">Dostupne kusy</option>
+      <option value="pocet_kusov">Kusy na sklade</option>
     </select>
 
     <select id="smerSelect">
@@ -46,18 +46,18 @@
 
   <table>
     <thead>
-      <tr><th>ID</th><th>Nazov</th><th>Autor</th><th>Rok</th><th>Cena</th><th>Kategoria</th><th>Volne / kusy</th><th>Akcia</th></tr>
+      <tr><th>ID</th><th>Nazov</th><th>Autor</th><th>Rok</th><th>Cena</th><th>Kategoria</th><th>Na sklade</th><th>Akcia</th></tr>
     </thead>
     <tbody id="zoznam"></tbody>
   </table>
 
   <h2>Vypozicky</h2>
   <div class="panel">
-    <button id="vymazVrateneBtn" type="button">Vymazat vratene vypozicky</button>
+    <button id="vymazVrateneBtn" type="button">Vymazat moje vratene vypozicky</button>
   </div>
   <table>
     <thead>
-      <tr><th>ID</th><th>Kniha</th><th>Pouzivatel</th><th>Pozicane</th><th>Vratene</th><th>Akcia</th></tr>
+      <tr><th>ID</th><th>Kniha</th><th>Pouzivatel</th><th>Datum vypozicky</th><th>Vratena</th><th>Poznamka</th><th>Akcia</th></tr>
     </thead>
     <tbody id="zoznamVypoziciek"></tbody>
   </table>
