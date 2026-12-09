@@ -49,15 +49,14 @@ CREATE TABLE `knihy` (
 
 LOCK TABLES `knihy` WRITE;
 /*!40000 ALTER TABLE `knihy` DISABLE KEYS */;
-INSERT INTO `knihy` VALUES
-(1,'Duna','Frank Herbert',1965,18.90,1,'Sci-Fi'),
-(2,'1984','George Orwell',1949,12.50,3,'Roman'),
-(3,'Hobit','J. R. R. Tolkien',1937,14.90,0,'Fantasy'),
-(4,'Maly princ','Antoine de Saint-Exupery',1943,9.90,5,'Rozpravka'),
-(5,'Zlociny a trest','Fiodor Michajlovic Dostojevskij',1866,15.50,0,'Roman'),
-(6,'Nadacia','Isaac Asimov',1951,13.90,2,'Sci-Fi'),
-(7,'Harry Potter a Kamen mudrcov','J. K. Rowlingova',1997,16.90,3,'Fantasy'),
-(8,'Sapiens','Yuval Noah Harari',2011,21.90,1,'Nauka');
+INSERT INTO `knihy` VALUES (1,'Duna','Frank Herbert',1965,18.90,1,'Sci-Fi');
+INSERT INTO `knihy` VALUES (2,'1984','George Orwell',1949,12.50,3,'Roman');
+INSERT INTO `knihy` VALUES (3,'Hobit','J. R. R. Tolkien',1937,14.90,0,'Fantasy');
+INSERT INTO `knihy` VALUES (4,'Maly princ','Antoine de Saint-Exupery',1943,9.90,5,'Rozpravka');
+INSERT INTO `knihy` VALUES (5,'Zlociny a trest','Fiodor Michajlovic Dostojevskij',1866,15.50,0,'Roman');
+INSERT INTO `knihy` VALUES (6,'Nadacia','Isaac Asimov',1951,13.90,2,'Sci-Fi');
+INSERT INTO `knihy` VALUES (7,'Harry Potter a Kamen mudrcov','J. K. Rowlingova',1997,16.90,3,'Fantasy');
+INSERT INTO `knihy` VALUES (8,'Sapiens','Yuval Noah Harari',2011,21.90,1,'Nauka');
 /*!40000 ALTER TABLE `knihy` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -85,10 +84,9 @@ CREATE TABLE `pouzivatelia` (
 
 LOCK TABLES `pouzivatelia` WRITE;
 /*!40000 ALTER TABLE `pouzivatelia` DISABLE KEYS */;
-INSERT INTO `pouzivatelia` VALUES
-(1,'Admin Kniznice','admin@kniznica.sk','$2b$10$qpl4fURlgkLWjoMa.FIfrOJ5CvY0.fnA09HRph6YuO1bcftnYQw5W','2026-12-06 20:25:34'),
-(2,'Jana Novakova','jana@kniznica.sk','$2b$10$XkoeduWuddNZgLGhiYbMDuY/wmNHfL5UFmPFSN3dyAB3xSMsnmMX6','2026-12-06 20:25:34'),
-(3,'Peter Horvath','peter@kniznica.sk','$2b$10$mH/d3UAcqQ4scvyxDFkU0enZpyTDDPvK02t6MppcT2ggr.na/MJI.','2026-12-06 20:25:34');
+INSERT INTO `pouzivatelia` VALUES (1,'Admin Kniznice','admin@kniznica.sk','$2b$10$qpl4fURlgkLWjoMa.FIfrOJ5CvY0.fnA09HRph6YuO1bcftnYQw5W','2026-12-06 20:25:34');
+INSERT INTO `pouzivatelia` VALUES (2,'Jana Novakova','jana@kniznica.sk','$2b$10$XkoeduWuddNZgLGhiYbMDuY/wmNHfL5UFmPFSN3dyAB3xSMsnmMX6','2026-12-06 20:25:34');
+INSERT INTO `pouzivatelia` VALUES (3,'Peter Horvath','peter@kniznica.sk','$2b$10$mH/d3UAcqQ4scvyxDFkU0enZpyTDDPvK02t6MppcT2ggr.na/MJI.','2026-12-06 20:25:34');
 /*!40000 ALTER TABLE `pouzivatelia` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -120,15 +118,14 @@ CREATE TABLE `vypozicky` (
 
 LOCK TABLES `vypozicky` WRITE;
 /*!40000 ALTER TABLE `vypozicky` DISABLE KEYS */;
-INSERT INTO `vypozicky` VALUES
-(1,2,1,'2026-11-10',1,NULL),
-(2,2,3,'2026-11-28',0,NULL),
-(3,3,2,'2026-12-01',0,NULL),
-(4,3,5,'2026-12-02',0,NULL),
-(5,1,1,'2026-12-03',0,NULL),
-(7,1,1,'2026-11-10',0,'Predlzena vypozicka'),
-(8,1,2,'2026-11-15',1,NULL),
-(9,1,3,'2026-11-22',0,'Poskodeny obal');
+INSERT INTO `vypozicky` VALUES (1,2,1,'2026-11-10',1,NULL);
+INSERT INTO `vypozicky` VALUES (2,2,3,'2026-11-28',0,NULL);
+INSERT INTO `vypozicky` VALUES (3,3,2,'2026-12-01',0,NULL);
+INSERT INTO `vypozicky` VALUES (4,3,5,'2026-12-02',0,NULL);
+INSERT INTO `vypozicky` VALUES (5,1,1,'2026-12-03',0,NULL);
+INSERT INTO `vypozicky` VALUES (7,1,1,'2026-11-10',0,'Predlzena vypozicka');
+INSERT INTO `vypozicky` VALUES (8,1,2,'2026-11-15',1,NULL);
+INSERT INTO `vypozicky` VALUES (9,1,3,'2026-11-22',0,'Poskodeny obal');
 /*!40000 ALTER TABLE `vypozicky` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -141,4 +138,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-07 18:12:23
+-- Dump completed
